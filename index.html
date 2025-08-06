@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>FOR PREDICTORS BY HITLER</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Poppins:wght@400;600;700&family=Roboto+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --background-dark: #0a0c10;
+            --card-background: #161b22;
+            --border-color: rgba(139, 148, 158, 0.2);
+            --small-color: #3498db;
+            --biggg-color: #e74c3c;
+            --text-light: #e6edf3;
+            --text-secondary: #8b949e;
+            --win-color: #2ecc71;
+            --loss-color: #e74c3c;
+            --primary-accent: #3081f7;
+            --primary-accent-dark: #1a5ab6;
+            --font-data: 'Roboto Mono', monospace;
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'Poppins', sans-serif;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        
+        html { box-sizing: border-box; }
+        *, *:before, *:after { box-sizing: inherit; }
+
+        body {
+            font-family: var(--font-body);
+            margin: 0;
+            padding: 1rem 1rem 80px 1rem;
+            background-color: var(--background-dark);
+            color: var(--text-light);
+            -webkit-user-select: none; user-select: none;
+        }
+
+        .page { display: none; animation: fadeIn 0.4s; }
+        .page.active { display: block; }
+
+        .header { text-align: center; margin-bottom: 1rem; }
+        .header h1 { font-family: var(--font-display); font-size: 1.8rem; color: var(--primary-accent); margin: 0; }
+        .header p { margin: 0.2rem 0 0 0; color: var(--text-secondary); font-weight: 600; font-family: var(--font-data); }
+
+        .card { background-color: var(--card-background); border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+        
+        .btn { width: 100%; padding: 0.9rem; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s; }
+        .btn:disabled { background-color: #3a414c !important; color: #8b949e !important; cursor: not-allowed; box-shadow: none !important; transform: none !important; }
+        
+        .timer-display .label { font-size: 0.9rem; color: var(--text-secondary); }
+        .timer-display .time { font-family: var(--font-data); font-size: 2.5rem; color: var(--text-light); margin: 0.5rem 0; }
+
+        .prediction-result { text-align: center; min-height: 90px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .prediction-result .result-text { font-size: 3rem; font-weight: 900; line-height: 1; }
+        .text-small { color: var(--small-color); }
+        .text-biggg { color: var(--biggg-color); }
+
+        #history-page .header { display: flex; justify-content: space-between; align-items: center; }
+        #history-page h2 { font-family: var(--font-display); font-size: 1.5rem; margin: 0; }
+        .history-sticky-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; padding: 0.8rem; font-weight: 700; font-size: 0.8rem; color: var(--text-secondary); text-align: center; position: sticky; top: 0; background-color: #1c222b; z-index: 10; margin-bottom: 0.5rem; border-radius: 8px; }
+        .history-list-container { max-height: calc(100vh - 220px); overflow-y: auto; }
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-item { background-color: var(--card-background); border-radius: 10px; margin-bottom: 0.6rem; border: 1.5px solid; overflow: hidden; animation: fadeIn 0.5s; }
+        .history-item.win { border-color: var(--win-color); }
+        .history-item.loss { border-color: var(--loss-color); }
+        .history-item.skipped { border-color: var(--border-color); }
+        .history-item-body { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; padding: 0.8rem; align-items: center; text-align: center; font-family: var(--font-data); font-weight: 700; }
+        .history-status-pill { padding: 0.3rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
+        .status-win { background-color: var(--win-color); color: #000; }
+        .status-loss { background-color: var(--loss-color); color: #fff; }
+        .status-skipped { background-color: var(--text-secondary); color: var(--background-dark); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; }
+        .stat-card { text-align: center; background: var(--background-dark); padding: 1rem; border-radius: 8px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: 700; font-family: var(--font-data); }
+        .stat-card .label { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem; }
+        .stat-card .value.win { color: var(--win-color); }
+        .stat-card .value.loss { color: var(--loss-color); }
+
+        .telegram-actions { display: flex; gap: 1rem; }
+        .btn-3d { background-color: var(--primary-accent); color: white; border: none; border-radius: 12px; padding: 1rem; font-size: 1rem; font-weight: 700; text-align: center; text-decoration: none; flex: 1; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 5px 0 var(--primary-accent-dark); display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        .btn-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--primary-accent-dark); }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 500px; margin: 0 auto; display: flex; background-color: var(--card-background); border-top: 1px solid var(--border-color); padding: 0.5rem 0; z-index: 100; }
+        .nav-btn { flex: 1; background: none; border: none; color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .nav-btn i { font-size: 1.5rem; margin-bottom: 0.2rem; }
+        .nav-btn.active { color: var(--primary-accent); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 1rem; }
+        .modal-content { background: #161b22; padding: 1.5rem; border-radius: 15px; text-align: center; border: 1px solid var(--border-color); width: 100%; max-width: 340px; }
+        .number-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.8rem; }
+        .btn-num { width: 100%; height: 50px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 1.2rem; font-weight: 700; cursor: pointer; color: white; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <audio id="welcome-sound" src="sound.mp3" preload="auto"></audio>
+
+    <div id="app-container">
+        <div id="home-page" class="page active">
+            <div class="header"><h1>For Predictors By Hitler Bhai</h1><p id="live-period">Connecting...</p></div>
+            
+            <div class="card">
+                <div class="timer-display" style="text-align:center;"><div class="label">Agla Result</div><div id="countdown" class="time">01:00</div></div>
+                <hr style="border-color: var(--border-color); margin: 1rem 0;">
+                <div id="prediction-display" class="prediction-result"><p>Apna prediction chunein...</p></div>
+            </div>
+
+            <div id="manual-prediction-controls" class="card">
+                <label style="text-align:center; display:block; margin-bottom: 1rem; color: var(--text-secondary);">Apna Prediction Chunein</label>
+                <div style="display: flex; gap: 1rem;">
+                    <button id="predict-big-btn" class="btn" style="background-color: var(--biggg-color); color: white; box-shadow: 0 4px 0 #ab392b;">BIG</button>
+                    <button id="predict-small-btn" class="btn" style="background-color: var(--small-color); color: white; box-shadow: 0 4px 0 #2577ae;">SMALL</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="history-page" class="page">
+            <div class="header">
+                <h2>History</h2>
+                <button id="clearHistoryBtn" class="btn btn-secondary" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">Clear</button>
+            </div>
+            <div class="history-sticky-header">
+                <div>PERIOD</div>
+                <div>PREDICTION</div>
+                <div>RESULT</div>
+                <div>STATUS</div>
+            </div>
+            <div class="history-list-container">
+                <ul id="history-list" class="history-list"></ul>
+                <p id="no-history" class="card" style="text-align: center; color: var(--text-secondary);">Abhi tak koi history nahi hai.</p>
+            </div>
+        </div>
+        
+        <div id="stats-page" class="page">
+            <div class="header"><h2>Statistics</h2></div>
+            <div class="card">
+                <div class="stats-grid">
+                    <div class="stat-card"><div id="total-predictions" class="value">0</div><div class="label">Total Bets</div></div>
+                    <div class="stat-card"><div id="total-wins" class="value win">0</div><div class="label">Total Wins</div></div>
+                    <div class="stat-card"><div id="total-losses" class="value loss">0</div><div class="label">Total Losses</div></div>
+                    <div class="stat-card"><div id="win-rate" class="value">0%</div><div class="label">Win Rate</div></div>
+                    <div class="stat-card"><div id="current-streak" class="value">0</div><div class="label">Current Streak</div></div>
+                    <div class="stat-card"><div id="longest-streak" class="value">0</div><div class="label">Longest Streak</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <label style="text-align:center; display:block; margin-bottom: 1rem; color: var(--text-secondary);">Recent Results</label>
+                <canvas id="history-chart"></canvas>
+            </div>
+        </div>
+
+        <div id="telegram-page" class="page">
+            <div class="header"><h2>Telegram Share</h2></div>
+            <div class="card">
+                <label style="text-align:center; display:block; margin-bottom: 1rem; color: var(--text-secondary);">Formatted Prediction Text</label>
+                <pre id="telegram-preview" style="white-space: pre-wrap; word-wrap: break-word; text-align: left; background: var(--background-dark); padding: 1rem; border-radius: 8px;">Prediction generate karein.</pre>
+            </div>
+            <div class="telegram-actions">
+                <button id="copy-btn" class="btn-3d"><i class="fas fa-copy"></i> Copy</button>
+                <a id="share-btn" class="btn-3d" href="#" target="_blank"><i class="fab fa-telegram-plane"></i> Share</a>
+            </div>
+        </div>
+    </div>
+    
+    <nav class="bottom-nav">
+        <button class="nav-btn active" data-page="home-page"><i class="fas fa-home"></i> Home</button>
+        <button class="nav-btn" data-page="history-page"><i class="fas fa-history"></i> History</button>
+        <button class="nav-btn" data-page="stats-page"><i class="fas fa-chart-pie"></i> Stats</button>
+        <button class="nav-btn" data-page="telegram-page"><i class="fab fa-telegram-plane"></i> Telegram</button>
+    </nav>
+
+    <div id="result-modal" class="modal-overlay hidden"><div class="modal-content"><h3 id="modal-title">Period ka Result daalein ...</h3><div id="number-pad" class="number-pad"></div></div></div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DOM Elements ---
+        const welcomeSoundEl = document.getElementById('welcome-sound');
+        const appContainer = document.getElementById('app-container');
+        const bottomNav = document.querySelector('.bottom-nav');
+
+        const pages = document.querySelectorAll('.page');
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const predictionDisplay = document.getElementById('prediction-display');
+        const countdownDisplay = document.getElementById('countdown');
+        const livePeriodDisplay = document.getElementById('live-period');
+        const historyList = document.getElementById('history-list');
+        const noHistoryMsg = document.getElementById('no-history');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const predictBigBtn = document.getElementById('predict-big-btn');
+        const predictSmallBtn = document.getElementById('predict-small-btn');
+        const telegramPreview = document.getElementById('telegram-preview');
+        const copyBtn = document.getElementById('copy-btn');
+        const shareBtn = document.getElementById('share-btn');
+        const resultModal = document.getElementById('result-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const numberPad = document.getElementById('number-pad');
+        
+        // --- State ---
+        let history = [];
+        let lastPrediction = null;
+        let clockInterval;
+        let lastTriggerMinute = -1;
+        let historyChart = null;
+        const TELEGRAM_URL = 'https://t.me/WINGOMANLOTTERY';
+
+        // --- Core Functions ---
+        const getNumberProperties = (num) => ({ size: (num >= 0 && num <= 4) ? 'SMALL' : 'BIG' });
+        
+        const setPredictionButtonsState = (enabled) => {
+            predictBigBtn.disabled = !enabled;
+            predictSmallBtn.disabled = !enabled;
+        };
+
+        const makeManualPrediction = (size) => {
+            if (!predictBigBtn.disabled) {
+                lastPrediction = { size }; // Simplified prediction object
+                displayPrediction(lastPrediction);
+                setPredictionButtonsState(false);
+            }
+        };
+
+        const displayPrediction = (pred) => {
+            const sizeClass = pred.size === 'SMALL' ? 'text-small' : 'text-biggg';
+            predictionDisplay.innerHTML = `<div class="result-text ${sizeClass}">${pred.size}</div>`;
+        };
+
+        const handleResult = (resultNumber) => {
+            const displayPeriodForThisResult = resultModal.dataset.displayPeriod;
+            let status = 'SKIPPED';
+            if (lastPrediction) {
+                const { size: resultSize } = getNumberProperties(resultNumber);
+                status = (resultSize === lastPrediction.size) ? 'WIN' : 'LOSS';
+            }
+            
+            saveAndRenderHistory({ displayPeriod: displayPeriodForThisResult, prediction: lastPrediction || {size: 'N/A'}, result: resultNumber, status: status });
+            resultModal.classList.add('hidden');
+            lastPrediction = null;
+            predictionDisplay.innerHTML = `<p>Agla prediction chunein...</p>`;
+        };
+
+        // --- Page & UI Management ---
+        const switchPage = (pageId) => {
+            pages.forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            navBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageId));
+            if (pageId === 'history-page') renderHistory();
+            if (pageId === 'stats-page') renderStatistics();
+            if (pageId === 'telegram-page') renderTelegramPreview();
+        };
+
+        const startRealtimeClock = () => {
+            if (clockInterval) clearInterval(clockInterval);
+            clockInterval = setInterval(() => {
+                const now = new Date();
+                const seconds = now.getSeconds();
+                const minutes = now.getMinutes();
+                countdownDisplay.textContent = `00:${String(59 - seconds).padStart(2, '0')}`;
+                const periodEndDigit = (minutes + 1) % 10;
+                livePeriodDisplay.textContent = `Live Period: ××××${periodEndDigit}`;
+                if (seconds === 1) {
+                    setPredictionButtonsState(true);
+                }
+                if (seconds === 58 && lastTriggerMinute !== minutes) {
+                    modalTitle.textContent = `Result for Period ××××${(minutes % 10 + 1) % 10}`;
+                    resultModal.dataset.displayPeriod = (minutes % 10 + 1) % 10;
+                    resultModal.classList.remove('hidden');
+                    lastTriggerMinute = minutes;
+                }
+            }, 1000);
+        };
+
+        // --- History & Stats ---
+        const loadHistory = () => {
+            const saved = localStorage.getItem('wingoManualToolHistoryV3'); // New key for simplified version
+            history = saved ? JSON.parse(saved) : [];
+            renderHistory();
+        };
+        const saveAndRenderHistory = (entry) => {
+            history.unshift(entry);
+            if (history.length > 50) history.pop();
+            localStorage.setItem('wingoManualToolHistoryV3', JSON.stringify(history));
+            renderHistory();
+        };
+
+        const renderHistory = () => {
+            historyList.innerHTML = '';
+            if (history.length === 0) {
+                noHistoryMsg.style.display = 'block';
+            } else {
+                noHistoryMsg.style.display = 'none';
+                history.forEach(item => {
+                    const li = document.createElement('li');
+                    const statusClassSafe = item.status ? item.status.toLowerCase() : 'skipped';
+                    li.className = `history-item ${statusClassSafe}`;
+                    const predSize = item.prediction ? item.prediction.size : 'N/A';
+                    const sizeClass = predSize === 'SMALL' ? 'text-small' : (predSize === 'BIG' ? 'text-biggg' : '');
+                    const statusClass = `status-${statusClassSafe}`;
+                    li.innerHTML = `<div class="history-item-body"><div>××××${item.displayPeriod}</div><div class="${sizeClass}">${predSize}</div><div>${item.result}</div><div><span class="history-status-pill ${statusClass}">${item.status}</span></div></div>`;
+                    historyList.appendChild(li);
+                });
+            }
+        };
+
+        const renderStatistics = () => {
+            const relevantHistory = history.filter(h => h.status !== 'SKIPPED' && h.status !== 'N/A');
+            const totalPredictions = relevantHistory.length;
+            const wins = relevantHistory.filter(h => h.status === 'WIN').length;
+            const losses = totalPredictions - wins;
+            const winRate = totalPredictions > 0 ? ((wins / totalPredictions) * 100).toFixed(1) : 0;
+            let currentStreak = 0, longestStreak = 0, currentRun = 0;
+            for (const item of relevantHistory) {
+                if (item.status === 'WIN') { currentRun++; } else { if (currentRun > longestStreak) { longestStreak = currentRun; } currentRun = 0; }
+            }
+            if (currentRun > longestStreak) { longestStreak = currentRun; }
+            if (relevantHistory.length > 0 && relevantHistory[0].status === 'WIN') {
+                 let streak = 0;
+                 for(const item of relevantHistory){ if(item.status === 'WIN'){ streak++; } else { break; } }
+                 currentStreak = streak;
+            }
+            document.getElementById('total-predictions').textContent = totalPredictions;
+            document.getElementById('total-wins').textContent = wins;
+            document.getElementById('total-losses').textContent = losses;
+            document.getElementById('win-rate').textContent = `${winRate}%`;
+            document.getElementById('current-streak').textContent = currentStreak;
+            document.getElementById('longest-streak').textContent = longestStreak;
+            renderHistoryChart();
+        };
+
+        const renderHistoryChart = () => {
+            const ctx = document.getElementById('history-chart').getContext('2d');
+            const recentHistory = history.slice(0, 15).reverse();
+            const labels = recentHistory.map(h => `...${h.displayPeriod}`);
+            const data = recentHistory.map(h => (h.status === 'WIN') ? 1 : (h.status === 'LOSS' ? -1 : 0));
+            const backgroundColors = recentHistory.map(h => (h.status === 'WIN') ? 'rgba(46, 204, 113, 0.7)' : (h.status === 'LOSS' ? 'rgba(231, 76, 60, 0.7)' : 'rgba(139, 148, 158, 0.5)'));
+            if (historyChart) { historyChart.destroy(); }
+            historyChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: labels, datasets: [{ label: 'Result', data: data, backgroundColor: backgroundColors, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => `Pred: ${recentHistory[context.dataIndex].prediction.size || 'N/A'} | Result: ${recentHistory[context.dataIndex].result} | Status: ${recentHistory[context.dataIndex].status}` } } },
+                    scales: { y: { ticks: { callback: (value) => (value === 1) ? 'WIN' : ((value === -1) ? 'LOSS' : ''), color: 'white' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }, x: { ticks: { color: 'white' }, grid: { display: false } } }
+                }
+            });
+        };
+        
+        const toBold = (str) => { const boldMap = { 'A': '𝗔', 'B': '𝗕', 'C': '𝗖', 'D': '𝗗', 'E': '𝗘', 'F': '𝗙', 'G': '𝗚', 'H': '𝗛', 'I': '𝗜', 'J': '𝗝', 'K': '𝗞', 'L': '𝗟', 'M': '𝗠', 'N': '𝗡', 'O': '𝗢', 'P': '𝗣', 'Q': '𝗤', 'R': '𝗥', 'S': '𝗦', 'T': '𝗧', 'U': '𝗨', 'V': '𝗩', 'W': '𝗪', 'X': '𝗫', 'Y': '𝗬', 'Z': '𝗭', 'a': '𝗮', 'b': '𝗯', 'c': '𝗰', 'd': '𝗱', 'e': '𝗲', 'f': '𝗳', 'g': '𝗴', 'h': '𝗵', 'i': '𝗶', 'j': '𝗷', 'k': '𝗸', 'l': '𝗹', 'm': '𝗺', 'n': '𝗻', 'o': '𝗼', 'p': '𝗽', 'q': '𝗾', 'r': '𝗿', 's': '𝘀', 't': '𝘁', 'u': '𝘂', 'v': '𝘃', 'w': '𝘄', 'x': '𝘅', 'y': '𝘆', 'z': '𝘇', '0': '𝟬', '1': '𝟭', '2': '𝟮', '3': '𝟯', '4': '𝟰', '5': '𝟱', '6': '𝟲', '7': '𝟳', '8': '𝟴', '9': '𝟵', '/': '/', '(': '(', ')': ')', '👑': '👑', '⚡️': '⚡️', '➤': '➤', '✅': '✅', '❌': '❌', '*': '*', '\n': '\n', ' ': ' ', '-': '-', '.': '.'}; return str.split('').map(char => boldMap[char] || char).join(''); };
+
+        const generateTelegramText = () => {
+            const title = "👑 WINGO 1 MIN PREDICTION 👑", separator = "------🔮-------------------------🔮-----"; let lines = [];
+            const recentHistory = history.slice(0, 10).reverse();
+            recentHistory.forEach(item => { if (!item.prediction || item.prediction.size === 'N/A') return; const periodEnd = `××××${item.displayPeriod}`, prediction = item.prediction.size.padEnd(5, ' '); let statusText = item.status, statusEmoji = '❓'; if (item.status === 'WIN') { statusEmoji = '✅✅'; } else if (item.status === 'LOSS') { statusEmoji = '❌❌'; } lines.push(`${periodEnd} ➤ ${prediction} ${statusEmoji} ${statusText}`); });
+            if (lastPrediction) { const nextPeriodEndDigit = (new Date().getMinutes() % 10 + 1) % 10, nextPeriod = `××××${nextPeriodEndDigit}`, nextPred = lastPrediction.size.padEnd(5, ' '); lines.push(`${nextPeriod} ➤ ${nextPred}`); }
+            const footer = "⚡️ Powered by @wingoman_chat_support_bot👀️"; return toBold(`${title}\n${separator}\n\n${lines.join('\n')}\n\n${separator}\n${footer}`);
+        };
+
+        const renderTelegramPreview = () => {
+            if (history.length === 0 && !lastPrediction) { telegramPreview.textContent = "Prediction generate karein."; return; }
+            const formattedText = generateTelegramText();
+            telegramPreview.textContent = formattedText;
+            shareBtn.href = `https://t.me/share/url?url=&text=${encodeURIComponent(formattedText)}`;
+        };
+
+        // --- Initialization ---
+        const initialize = () => {
+            loadHistory();
+            startRealtimeClock();
+            navBtns.forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
+            predictBigBtn.addEventListener('click', () => makeManualPrediction('BIG'));
+            predictSmallBtn.addEventListener('click', () => makeManualPrediction('SMALL'));
+            if(clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', () => { 
+                    if (confirm("Kya aap sach mein history clear karna chahte hain?")) { 
+                        history = []; 
+                        localStorage.removeItem('wingoManualToolHistoryV3'); 
+                        renderHistory(); 
+                        renderStatistics(); 
+                    } 
+                });
+            }
+            numberPad.innerHTML = '';
+            for (let i = 0; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.classList.add('btn-num');
+                btn.textContent = i;
+                const { size } = getNumberProperties(i);
+                btn.style.backgroundColor = size === 'SMALL' ? 'var(--small-color)' : 'var(--biggg-color)';
+                btn.style.color = 'white';
+                btn.addEventListener('click', () => handleResult(i));
+                numberPad.appendChild(btn);
+            }
+            copyBtn.addEventListener('click', () => {
+                const textToCopy = telegramPreview.textContent;
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.select();
+                try { 
+                    document.execCommand('copy'); 
+                    copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    setTimeout(() => { copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 1500);
+                } catch (err) { 
+                    copyBtn.textContent = 'Failed!';
+                }
+                document.body.removeChild(textArea);
+            });
+            setPredictionButtonsState(true);
+        };
+
+        // Start the app immediately without splash screen
+        initialize();
+    });
+    </script>
+</body>
+</html>
